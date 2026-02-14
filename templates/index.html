@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bhoomi Automation | MR Extraction</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0c0c0c;
+            --card-bg: rgba(20, 20, 20, 0.8);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --accent: #ffffff;
+            --text-primary: #f2f2f2;
+            --text-secondary: #999999;
+            --glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(255, 255, 255, 0.03) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(255, 255, 255, 0.03) 0%, transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 4rem 1rem;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 940px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(180deg, #fff 0%, #777 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: 32px;
+            padding: 3rem;
+            box-shadow: var(--glass-shadow);
+            transition: var(--transition);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-5px);
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 2.5rem;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        h2::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(to right, var(--border-color), transparent);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding-left: 0.2rem;
+        }
+
+        input {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1rem 1.2rem;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        input:focus {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.05);
+        }
+
+        .row {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .col {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 1.2rem;
+            background: #ffffff;
+            color: #000000;
+            border: none;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 2rem;
+        }
+
+        button.btn-primary:hover {
+            background: #e0e0e0;
+            transform: scale(1.02);
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.1);
+        }
+
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .results-container {
+            display: none;
+            flex-direction: column;
+            gap: 2.5rem;
+            animation: slideUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 2rem;
+        }
+
+        .data-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: 600;
+        }
+
+        .value {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #ffffff;
+        }
+
+        .section-title {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .section-title::after {
+            content: '';
+            height: 1px;
+            background: var(--border-color);
+            flex: 1;
+        }
+
+        .screenshots {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .screenshot-box {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            transition: var(--transition);
+        }
+
+        .screenshot-box:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .screenshot-box img {
+            width: 100%;
+            border-radius: 12px;
+            filter: grayscale(0.2) contrast(1.1);
+            transition: var(--transition);
+        }
+
+        .screenshot-box:hover img {
+            filter: grayscale(0) contrast(1.1);
+        }
+
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 32px;
+            text-align: center;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 2rem;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .dual-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        @media (max-width: 800px) {
+            .dual-columns {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .col-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 2rem;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .col-header {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--accent);
+            opacity: 0.5;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+        }
+
+        .col-card h3 {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-top: 1rem;
+        }
+
+        .data-grid-thin {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.2rem;
+        }
+
+        .divider {
+            border: none;
+            height: 1px;
+            background: linear-gradient(to right, var(--border-color), transparent);
+            margin: 1rem 0;
+        }
+
+        .kan-text {
+            color: #d1d1d1;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .eng-text {
+            color: #ffffff;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .barcode-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(255, 60, 60, 0.1);
+            color: #ff5555;
+            border: 1px solid rgba(255, 60, 60, 0.2);
+        }
+
+        .barcode-badge.active {
+            background: rgba(60, 255, 60, 0.1);
+            color: #55ff55;
+            border: 1px solid rgba(60, 255, 60, 0.2);
+        }
+
+        pre {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #888;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Input Form -->
+        <div class="glass-card" style="position: relative;">
+            <h1>Bhoomi Automation</h1>
+            <span class="subtitle">Extract Mutation Records via Automation</span>
+
+            <!-- Loading Overlay -->
+            <div id="loading" class="loading-overlay">
+                <div class="spinner"></div>
+                <div>Processing...</div>
+                <div id="statusText" class="log-display">Initializing...</div>
+            </div>
+
+            <form id="extractForm">
+                <div class="form-group">
+                    <label>District</label>
+                    <input type="text" name="district" value="Mysore" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Taluk</label>
+                    <input type="text" name="taluk" value="K.R.Nagar" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Hobli</label>
+                    <input type="text" name="hobli" value="HOSAGRAHARA" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Village</label>
+                    <input type="text" name="village" value="MANCHANAHALLI" required>
+                </div>
+
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label>Survey No</label>
+                            <input type="text" name="survey_number" value="507" required>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label>Surnoc</label>
+                            <input type="text" name="surnoc" value="*" required>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label>Hissa No</label>
+                            <input type="text" name="hissa" value="6" required>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">Start Extraction</button>
+            </form>
+        </div>
+
+        <!-- Results Display -->
+        <div id="results" class="results-container">
+            <!-- Dynamically populated by renderResults() -->
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('extractForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const form = e.target;
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+
+            // Show loading
+            const loading = document.getElementById('loading');
+            loading.style.display = 'flex';
+            document.getElementById('results').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/extract', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    renderResults(result);
+                } else {
+                    alert('Error: ' + result.message);
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An unexpected error occurred.');
+            } finally {
+                loading.style.display = 'none';
+            }
+        });
+
+        function renderResults(result) {
+            console.log("Rendering results:", result);
+            const container = document.getElementById('results');
+
+            // Priority: result.data.mutation_record_details (from extractor.py)
+            // Fallback: result.automation_result.translated_data (from automation.py)
+            const data = (result.data && result.data.mutation_record_details) || (result.automation_result && result.automation_result.translated_data) || {};
+
+            container.style.display = 'block'; // Outer container block
+            container.innerHTML = ''; // Clear previous
+
+            // Helper to render a data row in both languages
+            const getRow = (label, obj) => {
+                const kVal = (obj && obj.kannada && obj.kannada !== 'null') ? obj.kannada : '-';
+                const eVal = (obj && obj.english && obj.english !== 'null') ? obj.english : '-';
+                return { label, kVal, eVal };
+            };
+
+            // Define the sections and their fields
+            const sections = [
+                {
+                    title: "General Info",
+                    fields: [
+                        getRow("Reference No", data.reference_number),
+                        getRow("Print Date", data.print_date),
+                        getRow("Document Title", data.document_title)
+                    ]
+                },
+                {
+                    title: "Location & Admin",
+                    fields: [
+                        getRow("District", data.district),
+                        getRow("Taluk", data.taluk),
+                        getRow("Hobli", data.hobli),
+                        getRow("Village", data.village)
+                    ]
+                },
+                {
+                    title: "Transaction & Registration",
+                    fields: [
+                        getRow("MR Number", data.mr_number),
+                        getRow("Mutation Type", data.mutation_type),
+                        getRow("Transfer Mode", data.mode_of_transfer),
+                        getRow("Source", data.source),
+                        getRow("Reg. Number", data.registration_number),
+                        getRow("Reg. Date", data.registration_date),
+                        getRow("Trans. Year", data.transaction_year),
+                        getRow("Trans. Number", data.transaction_number)
+                    ]
+                },
+                {
+                    title: "Land Details",
+                    fields: [
+                        getRow("Survey Number", data.survey_number),
+                        getRow("Area (Raw)", data.area_raw),
+                        getRow("Unit", data.area_unit)
+                    ]
+                },
+                {
+                    title: "Transferor Details",
+                    fields: [
+                        getRow("Name", data.transferor?.name),
+                        getRow("Relation", data.transferor?.relation),
+                        getRow("Debts/Encumbrances", data.transferor?.debts)
+                    ]
+                },
+                {
+                    title: "Transferee Details",
+                    fields: [
+                        getRow("Name", data.transferee?.name),
+                        getRow("Relation", data.transferee?.relation),
+                        getRow("Debts/Encumbrances", data.transferee?.debts)
+                    ]
+                },
+                {
+                    title: "Order & Approval",
+                    fields: [
+                        getRow("Ordered By", data.order_by_officer),
+                        getRow("Order Date", data.mutation_order_date),
+                        getRow("Location", data.order_location),
+                        getRow("Fee", data.fee)
+                    ]
+                },
+                {
+                    title: "Signatures",
+                    fields: [
+                        getRow("Signed By", data.signed_by),
+                        getRow("Signed On", data.signed_on)
+                    ]
+                }
+            ];
+
+            // Create the Dual Table Layout
+            const dualViewHtml = `
+                <div class="glass-card" style="margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h2 style="margin-bottom: 0;">Deterministic Extraction</h2>
+                        <span style="font-size: 0.8rem; color: var(--text-secondary);">Strict Mode Enabled</span>
+                    </div>
+                    <div class="barcode-badge ${data.barcode_present ? 'active' : ''}">
+                        ${data.barcode_present ? 'Barcode Detected ✅' : 'No Barcode Found ❌'}
+                    </div>
+                </div>
+
+                <div class="dual-columns">
+                    <!-- Column 1: Original (Kannada) -->
+                    <div class="col-card">
+                        <div class="col-header">ORIGINAL RECORDS (KAN)</div>
+                        ${sections.map(s => `
+                            <h3>${s.title}</h3>
+                            <div class="data-grid-thin">
+                                ${s.fields.map(f => `
+                                    <div class="data-item">
+                                        <span class="label">${f.label}</span>
+                                        <div class="value kan-text">${f.kVal}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `).join('<hr class="divider">')}
+                    </div>
+
+                    <!-- Column 2: Translated (English) -->
+                    <div class="col-card">
+                        <div class="col-header">TRANSLATED RECORDS (ENG)</div>
+                        ${sections.map(s => `
+                            <h3>${s.title}</h3>
+                            <div class="data-grid-thin">
+                                ${s.fields.map(f => `
+                                    <div class="data-item">
+                                        <span class="label">${f.label}</span>
+                                        <div class="value eng-text">${f.eVal}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `).join('<hr class="divider">')}
+                    </div>
+                </div>
+
+                <!-- Screenshots -->
+                <div class="glass-card" style="margin-top: 2rem;">
+                    <h2>Evidence & Screenshots</h2>
+                    <div class="screenshots" id="screenshotsList"></div>
+                </div>
+
+                <!-- Raw JSON -->
+                <details class="glass-card" style="margin-top: 2rem; padding: 1.5rem 3rem;">
+                    <summary style="cursor: pointer; color: var(--text-secondary);">Raw Deterministic Output</summary>
+                    <pre style="margin-top: 1rem;">${JSON.stringify(result, null, 2)}</pre>
+                </details>
+            `;
+
+            container.innerHTML = dualViewHtml;
+
+            // Handle screenshots
+            const screenshotContainer = document.getElementById('screenshotsList');
+            if (result.automation_result.mr_details && result.automation_result.mr_details.screenshots) {
+                result.automation_result.mr_details.screenshots.forEach(path => {
+                    if (path) {
+                        const cleanPath = path.toString().replace('static/', '');
+                        screenshotContainer.innerHTML += `
+                        <div class="screenshot-box">
+                            <img src="/static/${cleanPath}" alt="Screenshot">
+                        </div>`;
+                    }
+                });
+            }
+        }
+    </script>
+
+</body>
+
+</html>

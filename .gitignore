@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+*.png
+!static/*.png
+kannada_text_raw.txt
+final_extracted_data.json
+.DS_Store
+newwayof_bhoomi.log
+*.log
