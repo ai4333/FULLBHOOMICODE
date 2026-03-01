@@ -2,7 +2,9 @@ import logging
 import os
 from flask import Flask, render_template, request, jsonify
 from automation import run_rtc_extraction
-from extractor import extract_rtc_data
+from extractor import extract_rtc_data, DataExtractor
+from comparison_engine import ComparisonEngine
+from werkzeug.utils import secure_filename
 import asyncio
 
 # Setup logging
@@ -48,5 +50,51 @@ async def extract():
         logger.error(f"API Error: {e}")
         return jsonify({'status': 'error', 'message': str(e)})
 
+@app.route('/api/upload-ec', methods=['POST'])
+def upload_ec():
+    if 'file' not in request.files:
+        return jsonify({'status': 'error', 'message': 'No file part'})
+    
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({'status': 'error', 'message': 'No selected file'})
+    
+    if file:
+        filename = secure_filename(file.filename)
+        upload_dir = os.path.join('static', 'uploads')
+        os.makedirs(upload_dir, exist_ok=True)
+        filepath = os.path.join(upload_dir, filename)
+        file.save(filepath)
+        
+        # Extract data from EC
+        extractor = DataExtractor(use_llm=True)
+        result = extractor.extract_ec_data([filepath])
+        
+        if result['status'] == 'success':
+            return jsonify({
+                'status': 'success',
+                'filepath': filepath,
+                'extracted_data': result['extracted_data']
+            })
+        else:
+            return jsonify({'status': 'error', 'message': result.get('error', 'Extraction failed')})
+
+@app.route('/api/compare', methods=['POST'])
+def compare():
+    data = request.json
+    mr_data = data.get('mr_data')
+    ec_data = data.get('ec_data')
+    
+    if not mr_data or not ec_data:
+        return jsonify({'status': 'error', 'message': 'Missing data for comparison'})
+    
+    engine = ComparisonEngine()
+    comparison_result = engine.compare(mr_data, ec_data)
+    
+    return jsonify({
+        'status': 'success',
+        'result': comparison_result
+    })
+
 if __name__ == '__main__':
-    app.run(debug=True, port=5001)
+    app.run(debug=True, port=5002)

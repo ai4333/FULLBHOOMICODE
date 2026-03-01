@@ -111,6 +111,71 @@ class DataExtractor:
 
         return result
     
+    def extract_ec_data(self, screenshot_paths: List[str]) -> Dict[str, Any]:
+        """Extract and normalize Encumbrance Certificate (EC) data using vision LLM"""
+        if not screenshot_paths:
+            return {"status": "error", "error": "No screenshots provided for EC extraction"}
+            
+        target_path = screenshot_paths[0]
+        
+        # Handle PDF conversion if needed (specific for Mac environments using sips)
+        if target_path.lower().endswith('.pdf'):
+            import subprocess
+            image_path = target_path.replace('.pdf', '.png')
+            try:
+                logger.info(f"Converting PDF to Image using sips: {target_path}")
+                subprocess.run(['sips', '-s', 'format', 'png', target_path, '--out', image_path], check=True)
+                target_path = image_path
+            except Exception as e:
+                logger.error(f"PDF conversion failed: {e}")
+                return {"status": "error", "error": f"Failed to convert PDF: {e}"}
+
+        logger.info(f"Extracting EC details from {target_path}...")
+        
+        ec_prompt = """Analyze this Encumbrance Certificate (EC) image.
+Extract the following information into a structured English JSON:
+{
+  "district": "Name",
+  "taluk": "Name",
+  "hobli": "Name",
+  "village": "Name",
+  "survey_number": "No",
+  "land_type": "Agricultural/Residential",
+  "coverage_period": "Start Year to End Year",
+  "encumbrance_status": "Status details",
+  "registration_entries": []
+}
+
+Rules:
+1. Translate Kannada to English accurately.
+2. If data is missing, use null.
+3. Output ONLY valid JSON.
+"""
+        
+        vision_result = self.llm.generate_vision(ec_prompt, target_path)
+        try:
+            # Robust JSON extraction
+            json_str = vision_result.strip()
+            if "```json" in json_str:
+                json_str = json_str.split("```json")[1].split("```")[0].strip()
+            elif "```" in json_str:
+                json_str = json_str.split("```")[1].split("```")[0].strip()
+                
+            start = json_str.find('{')
+            end = json_str.rfind('}') + 1
+            if start >= 0 and end > start:
+                return {
+                    "status": "success",
+                    "extracted_data": json.loads(json_str[start:end]),
+                    "raw_llm_response": vision_result
+                }
+            else:
+                logger.error(f"JSON parsing failed. LLM returned: {vision_result}")
+                return {"status": "error", "error": "Failed to parse JSON from LLM response"}
+        except Exception as e:
+            logger.error(f"EC extraction failure: {e}")
+            return {"status": "error", "error": str(e)}
+
     def extract_mr(self, raw_text: str, screenshot_paths: List[str]) -> Dict[str, Any]:
         """Extract and translate Mutation Record (MR) data from text and screenshots"""
         result = {

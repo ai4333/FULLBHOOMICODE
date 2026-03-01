@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bhoomi Automation | MR Extraction</title>
+    <title>LREIX | MR Extraction & Comparison</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -409,6 +409,58 @@
             max-height: 400px;
             overflow-y: auto;
         }
+
+        /* EC Comparison Styles */
+        .ec-upload-section {
+            margin-top: 2rem;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 24px;
+            border: 1px dashed var(--border-color);
+            text-align: center;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 0 auto 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .match-badge {
+            padding: 0.3rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .match-Match {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .match-Partial {
+            background: rgba(234, 179, 8, 0.2);
+            color: #eab308;
+        }
+
+        .match-Conflict {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .match-Incomplete {
+            background: rgba(100, 116, 139, 0.2);
+            color: #64748b;
+        }
     </style>
 </head>
 
@@ -417,7 +469,7 @@
     <div class="container">
         <!-- Input Form -->
         <div class="glass-card" style="position: relative;">
-            <h1>Bhoomi Automation</h1>
+            <h1>LREIX</h1>
             <span class="subtitle">Extract Mutation Records via Automation</span>
 
             <!-- Loading Overlay -->
@@ -471,6 +523,35 @@
 
                 <button type="submit" class="btn-primary">Start Extraction</button>
             </form>
+        </div>
+
+        <!-- EC Comparison Section (Now always visible) -->
+        <div id="ec-section" class="glass-card" style="margin-top: 2rem;">
+            <h2>Compare with Encumbrance Certificate (EC)</h2>
+            <div class="ec-upload-section">
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Upload EC PDF/Image to verify legal
+                    integrity and calculate confidence score.</p>
+                <input type="file" id="ecFile" accept="image/*,application/pdf" style="display: none;">
+                <button type="button" class="btn-primary" onclick="document.getElementById('ecFile').click()"
+                    style="width: auto; padding: 1rem 2rem; margin-top: 0;">Upload EC (PDF/Image)</button>
+                <div id="fileName" style="margin-top: 1rem; font-size: 0.9rem; color: var(--accent);"></div>
+
+                <div id="mr-status-hint" style="margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-secondary);">
+                    Note: Complete MR extraction first or <a href="#" onclick="toggleManualMR()"
+                        style="color: var(--accent);">paste MR data manually</a>.
+                </div>
+
+                <div id="manual-mr-input" style="display: none; margin-top: 1.5rem;">
+                    <textarea id="mrJsonInput" placeholder="Paste MR JSON here..."
+                        style="width: 100%; height: 100px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-color); color: white; padding: 1rem; border-radius: 12px; font-family: monospace;"></textarea>
+                </div>
+
+                <button id="compareBtn" class="btn-primary" style="display: none; margin-top: 1.5rem;">Compare MR with
+                    EC & Score</button>
+            </div>
+            <div id="comparison-results" style="display: none; margin-top: 2rem;">
+                <!-- Populated by renderComparisonResults() -->
+            </div>
         </div>
 
         <!-- Results Display -->
@@ -683,6 +764,145 @@
                     }
                 });
             }
+
+            // Store for comparison
+            window.lastMRData = data;
+        }
+
+        function toggleManualMR() {
+            const input = document.getElementById('manual-mr-input');
+            input.style.display = input.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // EC Upload Handler
+        document.getElementById('ecFile').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileName').textContent = `Selected: ${file.name}`;
+            document.getElementById('compareBtn').style.display = 'block';
+        });
+
+        // Comparison Action
+        document.getElementById('compareBtn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('ecFile');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const loading = document.getElementById('loading');
+            loading.style.display = 'flex';
+            document.getElementById('statusText').textContent = "Extracting EC data...";
+
+            try {
+                // 1. Upload and Extract EC
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const uploadRes = await fetch('/api/upload-ec', {
+                    method: 'POST',
+                    body: formData
+                });
+                const uploadResult = await uploadRes.json();
+
+                if (uploadResult.status !== 'success') {
+                    throw new Error(uploadResult.message);
+                }
+
+                // 2. Prepare MR Data
+                let mr_to_compare = window.lastMRData;
+                const manualInput = document.getElementById('mrJsonInput').value.trim();
+                if (manualInput) {
+                    try {
+                        mr_to_compare = JSON.parse(manualInput);
+                    } catch (e) {
+                        throw new Error("Invalid MR JSON format in manual input.");
+                    }
+                }
+
+                if (!mr_to_compare) {
+                    throw new Error("No MR data available. Please run extraction or paste MR JSON.");
+                }
+
+                // 3. Compare
+                document.getElementById('statusText').textContent = "Performing field-level comparison...";
+                const compareRes = await fetch('/api/compare', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mr_data: mr_to_compare,
+                        ec_data: uploadResult.extracted_data
+                    })
+                });
+                const compareResult = await compareRes.json();
+
+                if (compareResult.status === 'success') {
+                    renderComparisonResults(compareResult.result);
+                } else {
+                    alert('Comparison Error: ' + compareResult.message);
+                }
+
+            } catch (error) {
+                console.error(error);
+                alert('Error: ' + error.message);
+            } finally {
+                loading.style.display = 'none';
+            }
+        });
+
+        function renderComparisonResults(result) {
+            const container = document.getElementById('comparison-results');
+            container.style.display = 'block';
+
+            const { matches, final_score, is_legally_safe, deductions, recommendations } = result;
+
+            container.innerHTML = `
+                <div class="section-title">Legal Confidence Analysis</div>
+                <div style="text-align: center; margin-bottom: 2.5rem;">
+                    <div class="score-circle" style="border-color: ${final_score > 70 ? '#22c55e' : (final_score > 30 ? '#eab308' : '#ef4444')}">
+                        ${final_score}
+                    </div>
+                    <div style="font-weight: 700; color: ${is_legally_safe ? '#22c55e' : '#ef4444'}; text-transform: uppercase; letter-spacing: 0.1em;">
+                        Asset Status: ${is_legally_safe ? 'Legally Secure (Conditional)' : 'LEGAL WARNING'}
+                    </div>
+                </div>
+
+                <div class="result-card" style="margin-bottom: 2rem;">
+                    <h3>Field-by-Field Match Status</h3>
+                    <div class="data-grid" style="margin-top: 1.5rem;">
+                        ${Object.entries(matches).map(([field, status]) => `
+                            <div class="data-item">
+                                <span class="label">${field.replace('_', ' ')}</span>
+                                <div style="margin-top: 0.5rem;">
+                                    <span class="match-badge match-${status.split(' ')[0]}">${status}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="dual-columns" style="margin-bottom: 2rem;">
+                    <div class="result-card" style="border-color: rgba(239, 68, 68, 0.3);">
+                        <h3 style="color: #ef4444;">Risk Analysis (Deductions)</h3>
+                        <ul style="margin-top: 1.5rem; color: var(--text-secondary); text-align: left; padding-left: 1.5rem;">
+                            ${deductions.map(d => `<li>${d}</li>`).join('')}
+                            ${deductions.length === 0 ? '<li>No major discrepancies found between MR and EC.</li>' : ''}
+                        </ul>
+                    </div>
+                    <div class="result-card" style="border-color: rgba(34, 197, 94, 0.3);">
+                        <h3 style="color: #22c55e;">How to Improve Your Score</h3>
+                        <ul style="margin-top: 1.5rem; color: var(--text-primary); text-align: left; padding-left: 1.5rem;">
+                            ${recommendations.map(r => `<li style="margin-bottom: 0.8rem;">${r}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+
+                <p style="margin-top: 2rem; font-size: 0.75rem; color: var(--text-secondary); text-align: center; font-style: italic;">
+                    Disclaimer: This score is a legal confidence indicator based only on available MR and EC records. It does not constitute a title guarantee.
+                </p>
+            `;
+
+            // Scroll to results
+            container.scrollIntoView({ behavior: 'smooth' });
         }
     </script>
 
